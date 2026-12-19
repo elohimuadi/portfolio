@@ -95,8 +95,6 @@ export class BootScene extends Phaser.Scene {
   private loadDone = false;
   private titleShown = false;
   private bloomElapsed = 0;
-  private titleText?: HandText;
-  private promptText?: HandText;
 
   constructor() {
     super({ key: 'Boot' });
@@ -226,33 +224,10 @@ export class BootScene extends Phaser.Scene {
   }
 
   private showTitle(): void {
-    const cx = this.scale.width / 2;
-    const cy = this.scale.height / 2;
     this.counter?.destroy();
     this.counter = undefined;
-
-    this.titleText = new HandText(this, cx, cy - 16, 'GOL', {
-      size: 20,
-      color: '#111111',
-    }).setOrigin(0.5);
-
-    this.promptText = new HandText(this, cx, cy + 18, 'PRESS START', {
-      size: 15,
-      color: '#111111',
-    }).setOrigin(0.5);
-
-    this.tweens.add({
-      targets: this.promptText,
-      alpha: 0.2,
-      duration: 600,
-      yoyo: true,
-      repeat: -1,
-    });
-
-    const start = () => this.scene.start('Intro');
-    this.input.keyboard?.once('keydown-SPACE', start);
-    this.input.keyboard?.once('keydown-ENTER', start);
-    this.input.once('pointerdown', start);
+    this.game.events.once('play-selected', () => this.scene.start('Intro'));
+    this.game.events.emit('garden-ready');
   }
 
   private handleResize(): void {
@@ -260,8 +235,6 @@ export class BootScene extends Phaser.Scene {
     const cy = this.scale.height / 2;
     this.fitBloom();
     this.counter?.setPosition(cx, cy);
-    this.titleText?.setPosition(cx, cy - 16);
-    this.promptText?.setPosition(cx, cy + 18);
   }
 
   private registerNpcAnimations(): void {

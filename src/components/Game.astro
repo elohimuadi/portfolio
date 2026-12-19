@@ -5,6 +5,12 @@
 
 <div id="game-root" class="game-root" aria-label="GOL interactive map"></div>
 
+<nav id="garden" aria-label="Main menu" hidden>
+  <h1>GOL</h1>
+  <button type="button">PLAY</button>
+  <a href="/rundown/">QUICK RUNDOWN</a>
+</nav>
+
 <div id="portfolio-dialogue" class="dialogue-layer" hidden>
   <div
     class="dialogue"
@@ -23,6 +29,54 @@
 </div>
 
 <style>
+  #garden {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    white-space: nowrap;
+    color: #111;
+    font: 16px monospace;
+  }
+  #garden h1 {
+    margin: 0 0 12px;
+    font: inherit;
+    line-height: 52px;
+    transform: scale(1.2);
+  }
+  #garden :is(button, a) {
+    display: block;
+    margin: auto;
+    padding: 0 10px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 48px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  #garden :is(button, a):is(:hover, :focus-visible) {
+    color: #9873db;
+    outline: none;
+  }
+  #garden a > :global([aria-hidden="true"]) {
+    display: inline-flex;
+    align-items: baseline;
+    font-size: 0;
+  }
+  #garden a :global(.hs) {
+    height: 0;
+    background: none;
+    border: none;
+  }
+  @media (max-width: 560px), (max-height: 420px) {
+    #garden { background: #fffe; border-radius: 36%; }
+    #garden h1 { transform: scale(1); }
+    #garden :is(button, a) { transform: scale(.82); }
+  }
+
   .game-root {
     width: 100vw;
     height: 100vh;
@@ -120,26 +174,26 @@
      zero-height inline box sitting on the baseline; its ::before carries the
      sprite strip as a mask, filled with currentColor. --hand-cell and
      --hand-baseline are set on the text element from the generated metrics. */
-  .dialogue :global(.hw) {
+  :is(.dialogue, #garden) :global(.hw) {
     display: inline-block;
     white-space: nowrap;
   }
 
-  .dialogue :global(.hs) {
+  :is(.dialogue, #garden) :global(.hs) {
     display: inline-block;
   }
 
-  .dialogue :global(.hg),
-  .dialogue :global(.hf) {
+  :is(.dialogue, #garden) :global(.hg),
+  :is(.dialogue, #garden) :global(.hf) {
     visibility: hidden;
   }
 
-  .dialogue :global(.hg.on),
-  .dialogue :global(.hf.on) {
+  :is(.dialogue, #garden) :global(.hg.on),
+  :is(.dialogue, #garden) :global(.hf.on) {
     visibility: visible;
   }
 
-  .dialogue :global(.hg) {
+  :is(.dialogue, #garden) :global(.hg) {
     display: inline-block;
     position: relative;
     width: var(--adv);
@@ -147,7 +201,7 @@
     vertical-align: baseline;
   }
 
-  .dialogue :global(.hg)::before {
+  :is(.dialogue, #garden) :global(.hg)::before {
     content: '';
     position: absolute;
     left: calc(-1 * var(--lsb));
@@ -168,7 +222,7 @@
   }
 
   /* Glitch tick: jump to one of the left-hand frames (6th or 7th). */
-  .dialogue :global(.hg.glitch)::before {
+  :is(.dialogue, #garden) :global(.hg.glitch)::before {
     animation: none;
     -webkit-mask-position: calc(var(--cw) * var(--gf) * -1) 0;
     mask-position: calc(var(--cw) * var(--gf) * -1) 0;
@@ -176,12 +230,12 @@
 
   /* Punctuation/digits not drawn yet: regular font, sized to sit with the
      hand-drawn letters. */
-  .dialogue :global(.hf) {
+  :is(.dialogue, #garden) :global(.hf) {
     font-size: 18px;
     font-weight: 700;
   }
 
-  .dialogue :global(.hand-sr) {
+  :is(.dialogue, #garden) :global(.hand-sr) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -253,7 +307,7 @@
     .dialogue {
       animation: none;
     }
-    .dialogue :global(.hg)::before {
+    :is(.dialogue, #garden) :global(.hg)::before {
       animation: none;
     }
   }
@@ -333,6 +387,21 @@
   // Set on the whole dialogue so both the title and the body pick them up.
   dialogueEl.style.setProperty('--hand-cell', `${HANDFONT.cellHeight}px`);
   dialogueEl.style.setProperty('--hand-baseline', `${HANDFONT.baseline}px`);
+  const garden = document.querySelector<HTMLElement>('#garden')!;
+  const play = garden.querySelector('button')!;
+  garden.style.setProperty('--hand-cell', `${HANDFONT.cellHeight}px`);
+  garden.style.setProperty('--hand-baseline', `${HANDFONT.baseline}px`);
+  game.events.once('garden-ready', () => {
+    garden.querySelectorAll<HTMLElement>('h1, button, a').forEach(el => {
+      revealHand(renderHandText(el, el.textContent!.trim()), Infinity);
+    });
+    garden.hidden = false;
+  });
+  play.addEventListener('click', () => {
+    garden.hidden = true;
+    game.events.emit('play-selected');
+  }, { once: true });
+
   preloadHandFont();
   startHandGlitches(dialogueEl);
 

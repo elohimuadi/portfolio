@@ -1,0 +1,64 @@
+---
+import Analytics from '@vercel/analytics/astro';
+
+const projects = [
+  ['Spotz', 'spotz', 'Find the places locals recommend by searching the sites they actually use.'],
+  ['Pligz', 'pligz', 'A campus board for finding a pickup game, organizing a study group, or catching a ride.'],
+  ['Reinhardt', 'reinhardt', 'A code scanner that flags security issues and shows when a new dependency changes where user data goes.'],
+  ['GOL', 'portfolio', 'This portfolio, built with Astro and Phaser. I drew the flowers, the lettering, and the dialogue boxes by hand.'],
+  ['Sidequest', '', 'An iOS app that gives you something to do offline. Finish a quest with a photo and see what your friends got up to.'],
+  ['Hakari', '', 'I test forecasts against Bitcoin prediction markets using historical data and simulated trades.'],
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Josh · Quick Rundown</title>
+    <Analytics />
+  </head>
+  <body>
+    <main>
+      <header><a href="/">← Flower menu</a><span>Quick Rundown</span></header>
+      <h1>Hey, I’m Josh.</h1>
+      <p>I build apps that help people find things to do, tools for developers, and a little game you can explore to get to know me.</p>
+      <nav aria-label="Profiles">
+        <a href="https://github.com/elohimuadi">GitHub</a>
+        <a href="https://x.com/tsenjosh">X</a>
+        <a href="https://www.youtube.com/@TsenJosh">YouTube</a>
+      </nav>
+      <h2>Projects</h2>
+      {projects.map(([name, repo, description]) => (
+        <article>
+          <h3>{repo ? <a href={'https://github.com/elohimuadi/' + repo}>{name} ↗</a> : name}</h3>
+          <p>{description}</p>
+        </article>
+      ))}
+      <h2>Experience</h2>
+      <article>
+        <h3>Nextlink</h3>
+        <p>In my first internship, I built full-stack prototypes, wrote tests, and worked with a team on client projects.</p>
+      </article>
+    </main>
+  </body>
+</html>
+<style>
+  body { margin: 0; color: #211e23; font: 17px/1.55 system-ui, sans-serif; }
+  main { width: min(660px, 88%); margin: 0 auto; padding: 36px 0 80px; }
+  header, nav { display: flex; gap: 1.25rem; font: 15px/2 monospace; }
+  header { justify-content: space-between; }
+  a { color: #5023bb; text-underline-offset: 4px; }
+  a:hover { color: #ac3400; }
+  h1 { margin: 64px 0 12px; font-size: clamp(36px, 7vw, 56px); letter-spacing: -.06em; line-height: 1.2; }
+  h1::after {
+    content: ''; display: inline-block; width: 1.18em; height: 1em;
+    margin-left: .24em; vertical-align: -.12em;
+    background: url('/assets/loading/25.webp') 0 0 / 320% auto no-repeat;
+  }
+  p, h3 { margin: 0; font-size: inherit; }
+  nav { margin-top: 18px; }
+  h2 { margin: 44px 0 10px; font: bold 16px monospace; text-transform: uppercase; letter-spacing: .08em; }
+  article { display: grid; grid-template-columns: 9rem 1fr; gap: 6px; border-top: 1px solid #dedbe3; padding: 18px 0; }
+  @media (max-width: 540px) { article { grid-template-columns: 1fr; } header { font-size: 13px; } }
+</style>
