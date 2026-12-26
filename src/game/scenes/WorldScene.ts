@@ -571,6 +571,12 @@ export class WorldScene extends Phaser.Scene {
   private selectedChoiceIndex = 0;
   private markerBaseY = 0;
   private modalWasOpen = false;
+  private readonly meadowPlants: {
+    sprite: Phaser.GameObjects.Sprite;
+    base: number;
+    stride: number;
+  }[] = [];
+  private meadowDetails?: Phaser.Tilemaps.TilemapLayer;
   private groundLayer?: Phaser.Tilemaps.TilemapLayer;
   private wallLayer?: Phaser.Tilemaps.TilemapLayer;
   private wall2Layer?: Phaser.Tilemaps.TilemapLayer;
@@ -605,21 +611,24 @@ export class WorldScene extends Phaser.Scene {
     // completes, so this stays white for the rest of the session — never seen).
     this.cameras.main.setBackgroundColor('#ffffff');
 
+    this.meadowPlants.length = 0;
     const map = this.make.tilemap({ key: 'map' });
+    const details = map.addTilesetImage('meadow-details', 'meadow-details');
     const grassdirt = map.addTilesetImage('grassdirt', 'tiles-grassdirt');
     const largeitem = map.addTilesetImage('largeitem', 'tiles-largeitem');
     const miditem = map.addTilesetImage('miditem', 'tiles-miditem');
     const smallitems = map.addTilesetImage('smallitems', 'tiles-smallitems');
-    if (!grassdirt || !largeitem || !miditem || !smallitems) {
+    if (!details || !grassdirt || !largeitem || !miditem || !smallitems) {
       throw new Error('Failed to bind one or more tilesets to the tilemap.');
     }
 
     const allTilesets = [grassdirt, largeitem, miditem, smallitems];
     const ground = map.createLayer('ground', allTilesets, 0, 0);
+    const meadowDetails = map.createLayer('meadow-details', details, 0, 0);
     const wall = map.createLayer('wall', allTilesets, 0, 0);
     const wall2 = map.createLayer('wall2', allTilesets, 0, 0);
     const wal3 = map.createLayer('wal3', allTilesets, 0, 0);
-    if (!ground || !wall || !wall2 || !wal3) {
+    if (!ground || !meadowDetails || !wall || !wall2 || !wal3) {
       throw new Error('Missing one or more expected tile layers in map.');
     }
     // Collision on wall/wall2/wal3 is handled by a trimmed static group built
@@ -629,6 +638,7 @@ export class WorldScene extends Phaser.Scene {
     // trees and bushes have no collision at all.
 
     this.groundLayer = ground;
+    this.meadowDetails = meadowDetails;
     this.wallLayer = wall;
     this.wall2Layer = wall2;
     this.wal3Layer = wal3;
@@ -817,6 +827,7 @@ export class WorldScene extends Phaser.Scene {
     // We only manipulate alpha — no repositioning, no rescaling.
     const worldTargets = [
       this.groundLayer,
+      this.meadowDetails,
       this.wallLayer,
       this.wall2Layer,
       this.wal3Layer,
@@ -1311,14 +1322,15 @@ export class WorldScene extends Phaser.Scene {
     const feetY = (tileY + 1) * TILE_SIZE + (def.offsetY ?? 0);
 
     if (def.collides === false) {
-      // Purely decorative — a plain sprite with no physics body at all, so
-      // the player walks through it freely (not just an inert body that's
-      // never registered with a collider — there's no body to begin with).
-      const sprite = this.add
-        .sprite(feetX, feetY, PROP_SHEET_KEY, def.frame)
+      // Each pose occupies a complete grid of plant variants in its sheet.
+      const grass = def.frame === FLOWER_DEFS.grassDetail.frame;
+      const variants = [[0, 2, 3, 5], [1, 4, 6, 7], [11, 15], [10, 13], [8, 9, 12, 14]];
+      const choices = grass ? [8, 9, 10, 11, 18, 19] : variants[def.frame];
+      const base = choices[(tileX * 17 + tileY * 31) % choices.length];
+      const sprite = this.add.sprite(feetX, feetY, grass ? 'plants' : 'garden', base)
         .setOrigin(0.5, 1)
         .setScale(scale);
-      if (def.animKey) sprite.anims.play(def.animKey);
+      this.meadowPlants.push({ sprite, base, stride: grass ? 20 : 16 });
       return sprite;
     }
 
@@ -1500,6 +1512,7 @@ export class WorldScene extends Phaser.Scene {
 
     const worldObjects: Phaser.GameObjects.GameObject[] = [];
     if (this.groundLayer) worldObjects.push(this.groundLayer);
+    if (this.meadowDetails) worldObjects.push(this.meadowDetails);
     if (this.wallLayer) worldObjects.push(this.wallLayer);
     if (this.wall2Layer) worldObjects.push(this.wall2Layer);
     if (this.wal3Layer) worldObjects.push(this.wal3Layer);
@@ -2330,6 +2343,15 @@ export class WorldScene extends Phaser.Scene {
     // multipliers give trees more travel than flowers. Amplitudes are small
     // enough that collision wobble against the wall layers stays sub-pixel
     // once the camera zoom quantizes back to whole pixels.
+    const time = this.time.now / 1000;
+    for (const { sprite, base, stride } of this.meadowPlants) {
+      const dx = sprite.x - this.player.x;
+      const brushing = Math.abs(dx) < 12 && Math.abs(sprite.y - 5 - this.player.y) < 9;
+      const breeze = Math.sin(time * 1.4 - sprite.x * 0.007 - sprite.y * 0.002);
+      const lean = brushing ? (dx < 0 ? -2 : 2) : Math.round(breeze);
+      const frame = base + ((lean + 8) % 8) * stride;
+      if (sprite.frame.name !== String(frame)) sprite.setFrame(frame);
+    }
     const swing = Math.sin(this.time.now / WIND_SWING_PERIOD_MS) * this.wind.amp;
     if (this.wallLayer) this.wallLayer.x = swing * WIND_AMP_TREES;
     if (this.wall2Layer) this.wall2Layer.x = swing * WIND_AMP_TREES * 0.9;
