@@ -417,6 +417,15 @@ function hasTerrain(
 ): boolean {
   const ground = map.getTileAt(col, row, false, 'ground');
   if (!ground || ground.index !== expectedIndex) return false;
+  // Keep a full grass tile between swaying flowers and every road edge,
+  // including diagonal corners and mixed grass/dirt transition tiles.
+  if (expectedIndex === GRASS_TILE_INDEX) {
+    for (let y = Math.max(0, row - 1); y <= Math.min(map.height - 1, row + 1); y++) {
+      for (let x = Math.max(0, col - 1); x <= Math.min(map.width - 1, col + 1); x++) {
+        if (map.getTileAt(x, y, false, 'ground')?.index !== GRASS_TILE_INDEX) return false;
+      }
+    }
+  }
   const blockedOn = (layerName: string) => {
     const tile = map.getTileAt(col, row, false, layerName);
     return !!tile && tile.index > 0;
@@ -1381,7 +1390,7 @@ export class WorldScene extends Phaser.Scene {
     ];
 
     // Hobby items draw only from the diamond's dirt-path tiles; flowers draw
-    // from every grass tile on the map. The two pools never overlap (a tile
+    // from grass clear of road edges. The two pools never overlap (a tile
     // is either grass or path, never both), so they can't collide with each
     // other, but both still respect `occupied` (NPCs, the cross, and prior
     // placements) via MIN_PROP_SPACING_TILES.
