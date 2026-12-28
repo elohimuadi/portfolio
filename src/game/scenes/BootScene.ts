@@ -151,6 +151,7 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('garden', '/assets/tiles/garden.png', { frameWidth: 32, frameHeight: 32 });
     this.load.spritesheet('plants', '/assets/tiles/plants.png', { frameWidth: 32, frameHeight: 32 });
     this.load.image('meadow-details', '/assets/tiles/meadow-details.png');
+    this.load.spritesheet('approved-tree', '/assets/tiles/approved-tree.png', { frameWidth: 64, frameHeight: 64 });
     this.load.image(TILESET_TEXTURE_KEYS.largeitem, '/assets/tiles/largeitems.png');
     this.load.image(TILESET_TEXTURE_KEYS.miditem, '/assets/tiles/miditems.png');
     this.load.spritesheet(BUSH_SHEET_KEY, '/assets/tiles/miditems.png', {

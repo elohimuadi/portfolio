@@ -105,7 +105,8 @@ const PROMPT_MIN_WRAP_WIDTH = 120;
 // Amplitudes stay in single-pixel territory so any player-vs-wall collision
 // wobble stays below what pixel-art rendering can even resolve.
 const WIND_SWING_PERIOD_MS = 320;
-const WIND_AMP_TREES = 1.4;
+const TREE_FRAME_MS = 140;
+const TREE_FRAME_COUNT = 14;
 const WIND_AMP_BUSHES = 1.1;
 
 // Intro reveal — Omori-style: everything is set to its final position and scale
@@ -590,6 +591,7 @@ export class WorldScene extends Phaser.Scene {
   private wallLayer?: Phaser.Tilemaps.TilemapLayer;
   private wall2Layer?: Phaser.Tilemaps.TilemapLayer;
   private wal3Layer?: Phaser.Tilemaps.TilemapLayer;
+  private trees: Phaser.GameObjects.Image[] = [];
   private bushTiles: Array<{ image: Phaser.GameObjects.Image; baseX: number; layer: Phaser.Tilemaps.TilemapLayer }> = [];
   private mapWidthPx = 0;
   private mapHeightPx = 0;
@@ -663,7 +665,7 @@ export class WorldScene extends Phaser.Scene {
       WALL_COLLISION_HEIGHT
     );
     this.physics.add.collider(this.player, wallColliders);
-    this.createDepthSortedBushes([wall, wall2, wal3]);
+    this.createDepthSortedFoliage([wall, wall2, wal3]);
 
     this.gojocat = this.spawnGojocat();
     this.physics.add.collider(this.player, this.gojocat);
@@ -840,6 +842,7 @@ export class WorldScene extends Phaser.Scene {
       this.wallLayer,
       this.wall2Layer,
       this.wal3Layer,
+      ...this.trees,
       ...this.bushTiles.map(({ image }) => image),
       this.gojocat,
       this.pompompurin,
@@ -1157,11 +1160,24 @@ export class WorldScene extends Phaser.Scene {
     return sprite;
   }
 
-  private createDepthSortedBushes(layers: Phaser.Tilemaps.TilemapLayer[]): void {
+  private createDepthSortedFoliage(layers: Phaser.Tilemaps.TilemapLayer[]): void {
+    this.trees = [];
     this.bushTiles = [];
     for (const layer of layers) {
       layer.forEachTile((tile) => {
-        if (tile.index <= 0 || tile.tileset?.name !== 'miditem') return;
+        if (tile.index <= 0) return;
+        if (tile.tileset?.name === 'largeitem') {
+          // One animated crown per 2×2 tree. Keep the original collision tiles.
+          if (tile.index === tile.tileset.firstgid) {
+            const tree = this.add.image(tile.pixelX, tile.pixelY, 'approved-tree', 0)
+              .setOrigin(0, 0)
+              .setDepth(tile.pixelY + 56);
+            this.trees.push(tree);
+          }
+          tile.alpha = 0;
+          return;
+        }
+        if (tile.tileset?.name !== 'miditem') return;
         const frame = tile.index - tile.tileset.firstgid;
         if (frame !== 0 && frame !== 1) return;
         // The 64px bush's visible base is at y=45, matching the bottom of
@@ -1525,6 +1541,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.wallLayer) worldObjects.push(this.wallLayer);
     if (this.wall2Layer) worldObjects.push(this.wall2Layer);
     if (this.wal3Layer) worldObjects.push(this.wal3Layer);
+    worldObjects.push(...this.trees);
     worldObjects.push(...this.bushTiles.map(({ image }) => image));
     if (this.player) worldObjects.push(this.player);
     if (this.gojocat) worldObjects.push(this.gojocat);
@@ -2348,10 +2365,12 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private applyWindSway(): void {
-    // Single sinusoid drives everything so the layers stay in phase; per-layer
-    // multipliers give trees more travel than flowers. Amplitudes are small
-    // enough that collision wobble against the wall layers stays sub-pixel
-    // once the camera zoom quantizes back to whole pixels.
+    // Offset the approved loop across the map without moving the roots.
+    for (const tree of this.trees) {
+      const tick = Math.floor((this.time.now - tree.x * 4 - tree.y * 2) / TREE_FRAME_MS);
+      const frame = Phaser.Math.Wrap(tick, 0, TREE_FRAME_COUNT);
+      if (tree.frame.name !== String(frame)) tree.setFrame(frame);
+    }
     const time = this.time.now / 1000;
     for (const { sprite, base, stride } of this.meadowPlants) {
       const dx = sprite.x - this.player.x;
@@ -2362,8 +2381,6 @@ export class WorldScene extends Phaser.Scene {
       if (sprite.frame.name !== String(frame)) sprite.setFrame(frame);
     }
     const swing = Math.sin(this.time.now / WIND_SWING_PERIOD_MS) * this.wind.amp;
-    if (this.wallLayer) this.wallLayer.x = swing * WIND_AMP_TREES;
-    if (this.wall2Layer) this.wall2Layer.x = swing * WIND_AMP_TREES * 0.9;
     if (this.wal3Layer) this.wal3Layer.x = swing * WIND_AMP_BUSHES;
     for (const { image, baseX, layer } of this.bushTiles) {
       image.x = baseX + layer.x;
